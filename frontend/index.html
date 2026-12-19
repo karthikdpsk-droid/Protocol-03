@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+        content="BrandVault - Brand Governance and Decision Memory Platform">
+
+    <title>BrandVault | Brand Governance</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- =========================================
+         MAIN APPLICATION
+    ========================================== -->
+
+    <div class="app-container">
+
+        <!-- =====================================
+             SIDEBAR
+        ====================================== -->
+
+        <aside class="sidebar">
+
+            <div class="brand-logo">
+                <div class="logo-icon">B</div>
+
+                <div class="logo-text">
+                    <h2>BrandVault</h2>
+                    <p>Brand Governance</p>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <p class="sidebar-heading">WORKSPACE</p>
+
+                <nav class="sidebar-navigation">
+
+                    <a href="#dashboard"
+                       class="nav-link active"
+                       data-goto="dashboard">
+                        <span>▦</span>
+                        Dashboard
+                    </a>
+
+                    <a href="#brands"
+                       class="nav-link"
+                       data-goto="brands">
+                        <span>◇</span>
+                        Brand Configuration
+                    </a>
+
+                    <a href="#review"
+                       class="nav-link"
+                       data-goto="review">
+                        <span>✓</span>
+                        Copy Review
+                    </a>
+
+                    <a href="#decisions"
+                       class="nav-link"
+                       data-goto="decisions">
+                        <span>◈</span>
+                        Decision Center
+                    </a>
+
+                    <a href="#memory"
+                       class="nav-link"
+                       data-goto="memory">
+                        <span>▤</span>
+                        Decision Memory
+                    </a>
+
+                    <a href="#precedents"
+                       class="nav-link"
+                       data-goto="precedents">
+                        <span>⌕</span>
+                        Precedent Finder
+                    </a>
+
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <strong>BrandVault</strong>
+                <p>Governance made simple</p>
+            </div>
+
+        </aside>
+
+
+        <!-- =====================================
+             MAIN CONTENT
+        ====================================== -->
+
+        <main class="main-content">
+
+            <!-- TOP HEADER -->
+
+            <header class="top-header">
+
+                <div class="breadcrumb">
+                    Workspace /
+                    <span id="breadcrumb-title">Dashboard</span>
+                </div>
+
+                <div class="header-actions">
+
+                    <input
+                        type="search"
+                        id="global-search"
+                        placeholder="Search workspace..."
+                        aria-label="Search workspace">
+
+                    <button
+                        type="button"
+                        id="notification-button"
+                        class="notification-button"
+                        aria-label="Notifications">
+                        🔔
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <!-- PAGE HEADING -->
+
+            <div class="page-header">
+                <h1 id="page-heading">Dashboard</h1>
+            </div>
+
+
+            <!-- =================================
+                 1. DASHBOARD
+            ================================== -->
+
+            <section id="dashboard" class="page active">
+
+                <div class="welcome-section">
+
+                    <h2>Welcome to BrandVault 👋</h2>
+
+                    <p>
+                        Manage brand rules, review content,
+                        and preserve important decisions.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="primary-button"
+                        data-goto="review">
+                        + Start Copy Review
+                    </button>
+
+                </div>
+
+
+                <!-- DASHBOARD STATISTICS -->
+
+                <div class="dashboard-stats">
+
+                    <div class="stat-card">
+                        <p>Total Brands</p>
+                        <h2 id="total-brands">0</h2>
+                        <small>Configured brands</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Copy Reviews</p>
+                        <h2 id="total-reviews">0</h2>
+                        <small>Total reviews</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Pending Approvals</p>
+                        <h2 id="pending-approvals">0</h2>
+                        <small>Awaiting decisions</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Approved Decisions</p>
+                        <h2 id="approved-decisions">0</h2>
+                        <small>Human-approved decisions</small>
+                    </div>
+
+                </div>
+
+
+                <!-- DASHBOARD LOWER SECTION -->
+
+                <div class="dashboard-bottom">
+
+                    <div class="activity-section">
+
+                        <h3>Recent Activities</h3>
+
+                        <div id="recent-activities"
+                             class="activity-list">
+
+                            <div class="empty-state">
+                                <span>◷</span>
+                                <p>No activities yet.</p>
+                                <small>Your activities will appear here.</small>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="quick-actions">
+
+                        <h3>Quick Actions</h3>
+
+                        <button
+                            type="button"
+                            data-goto="brands">
+                            + Add Brand
+                        </button>
+
+                        <button
+                            type="button"
+                            data-goto="review">
+                            Review Copy
+                        </button>
+
+                        <button
+                            type="button"
+                            data-goto="decisions">
+                            View Decisions
+                        </button>
+
+                        <button
+                            type="button"
+                            data-goto="precedents">
+                            Find Precedents
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 2. BRAND CONFIGURATION
+            ================================== -->
+
+            <section id="brands" class="page">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Brand Configuration</h2>
+                        <p>
+                            Define and manage your organization's
+                            brand guidelines.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="add-brand-button"
+                        class="primary-button">
+                        + Create Brand
+                    </button>
+
+                </div>
+
+
+                <!-- BRAND FORM -->
+
+                <div
+                    id="brand-form-panel"
+                    class="form-panel hidden"
+                    hidden>
+
+                    <div class="form-header">
+
+                        <h3 id="brand-form-title">
+                            Create a Brand
+                        </h3>
+
+                        <button
+                            type="button"
+                            id="close-brand-form"
+                            class="close-button">
+                            ✕
+                        </button>
+
+                    </div>
+
+
+                    <form id="brand-form">
+
+                        <input
+                            type="hidden"
+                            id="brand-id">
+
+
+                        <div class="form-group">
+
+                            <label for="brand-name">
+                                Brand Name *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="brand-name"
+                                placeholder="Enter brand name"
+                                required>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="brand-description">
+                                Brand Description
+                            </label>
+
+                            <textarea
+                                id="brand-description"
+                                placeholder="Describe your brand"
+                                rows="3"></textarea>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="brand-voice">
+                                Brand Voice
+                            </label>
+
+                            <input
+                                type="text"
+                                id="brand-voice"
+                                placeholder="Professional, Friendly, Formal...">
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="prohibited-words">
+                                Prohibited Words
+                            </label>
+
+                            <textarea
+                                id="prohibited-words"
+                                rows="4"
+                                placeholder="Enter one prohibited word per line"></textarea>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="approved-phrases">
+                                Approved Phrases
+                            </label>
+
+                            <textarea
+                                id="approved-phrases"
+                                rows="4"
+                                placeholder="Enter approved phrases, one per line"></textarea>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="brand-rules">
+                                Brand Rules
+                            </label>
+
+                            <textarea
+                                id="brand-rules"
+                                rows="4"
+                                placeholder="Enter brand rules, one per line"></textarea>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="approved-facts">
+                                Approved Facts
+                            </label>
+
+                            <textarea
+                                id="approved-facts"
+                                rows="4"
+                                placeholder="Enter verified brand facts, one per line"></textarea>
+
+                        </div>
+
+
+                        <div class="form-actions">
+
+                            <button
+                                type="submit"
+                                class="primary-button">
+                                Save Brand
+                            </button>
+
+                            <button
+                                type="button"
+                                id="cancel-brand-form"
+                                class="secondary-button">
+                                Cancel
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+
+                <!-- BRAND LIST -->
+
+                <div class="content-panel">
+
+                    <h3>Configured Brands</h3>
+
+                    <div id="brand-list">
+
+                        <div class="empty-state">
+                            <span>◈</span>
+                            <p>No brands configured</p>
+                            <small>Create your first brand to get started.</small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 3. COPY REVIEW
+            ================================== -->
+
+            <section id="review" class="page">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Copy Review</h2>
+                        <p>
+                            Check marketing content against
+                            configured brand guidelines.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="content-panel">
+
+                    <form id="review-form">
+
+                        <div class="form-group">
+
+                            <label for="review-brand">
+                                Select Brand *
+                            </label>
+
+                            <select
+                                id="review-brand"
+                                required>
+
+                                <option value="">
+                                    Select a brand
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="review-campaign">
+                                Campaign Name *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="review-campaign"
+                                placeholder="Enter campaign name"
+                                required>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="review-copy">
+                                Marketing Copy *
+                            </label>
+
+                            <textarea
+                                id="review-copy"
+                                rows="9"
+                                placeholder="Paste your marketing content here..."
+                                required></textarea>
+
+                            <small id="character-count">
+                                0 characters
+                            </small>
+
+                        </div>
+
+
+                        <button
+                            type="submit"
+                            class="primary-button">
+                            Analyze Copy
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- REVIEW RESULTS -->
+
+                <div
+                    id="review-results"
+                    class="review-results">
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 4. HUMAN DECISION CENTER
+            ================================== -->
+
+            <section id="decisions" class="page">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Decision Center</h2>
+                        <p>
+                            Review flagged content and record
+                            human approval decisions.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="content-panel">
+
+                    <h3>Pending Decisions</h3>
+
+                    <div id="decision-list">
+
+                        <div class="empty-state">
+                            <span>✓</span>
+                            <p>No pending decisions</p>
+                            <small>New copy reviews will appear here.</small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 5. DECISION MEMORY
+            ================================== -->
+
+            <section id="memory" class="page">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Decision Memory</h2>
+                        <p>
+                            Access previously recorded brand
+                            governance decisions.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <!-- MEMORY STATISTICS -->
+
+                <div class="dashboard-stats">
+
+                    <div class="stat-card">
+                        <p>Total Decisions</p>
+                        <h2 id="memory-total">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Active Exceptions</p>
+                        <h2 id="active-exceptions">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Expired Exceptions</p>
+                        <h2 id="expired-exceptions">0</h2>
+                    </div>
+
+                </div>
+
+
+                <div class="content-panel">
+
+                    <div class="form-group">
+
+                        <label for="memory-search">
+                            Search Decision Memory
+                        </label>
+
+                        <input
+                            type="search"
+                            id="memory-search"
+                            placeholder="Search brand, campaign, reason...">
+
+                    </div>
+
+
+                    <div id="memory-list">
+
+                        <div class="empty-state">
+                            <span>▤</span>
+                            <p>No matching decisions</p>
+                            <small>Recorded decisions will appear here.</small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 6. PRECEDENT FINDER
+            ================================== -->
+
+            <section id="precedents" class="page">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Precedent Finder</h2>
+                        <p>
+                            Find previous decisions and check
+                            whether they apply to a new campaign.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="content-panel">
+
+                    <form id="precedent-form">
+
+
+                        <div class="form-group">
+
+                            <label for="precedent-search">
+                                Search Keyword
+                            </label>
+
+                            <input
+                                type="search"
+                                id="precedent-search"
+                                placeholder="Search decisions, rules, reasons...">
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="precedent-brand">
+                                Filter by Brand
+                            </label>
+
+                            <select id="precedent-brand">
+
+                                <option value="">
+                                    All Brands
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="precedent-campaign">
+                                Campaign Scope
+                            </label>
+
+                            <input
+                                type="text"
+                                id="precedent-campaign"
+                                placeholder="Enter campaign scope">
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="precedent-expiry">
+                                Exception Status
+                            </label>
+
+                            <select id="precedent-expiry">
+
+                                <option value="">
+                                    All Decisions
+                                </option>
+
+                                <option value="active">
+                                    Active Exceptions
+                                </option>
+
+                                <option value="expired">
+                                    Expired Exceptions
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <button
+                            type="submit"
+                            class="primary-button">
+                            Find Precedents
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- PRECEDENT RESULTS -->
+
+                <div
+                    id="precedent-results"
+                    class="precedent-results">
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 TOAST NOTIFICATIONS
+            ================================== -->
+
+            <div
+                id="toast-container"
+                class="toast-container"
+                aria-live="polite"
+                aria-atomic="true">
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <!-- =========================================
+         JAVASCRIPT FILES
+         LOAD IN THIS ORDER
+    ========================================== -->
+
+    <script src="config.js"></script>
+    <script src="mockData.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+
+</body>
+
+</html>
