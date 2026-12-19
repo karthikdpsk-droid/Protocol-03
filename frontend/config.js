@@ -16,14 +16,14 @@ window.BRANDVAULT_CONFIG = Object.freeze({
     developmentApiUrl: "http://localhost:5000/api",
 
     // Replace with your actual Render backend URL
-    productionApiUrl: "https://YOUR-BACKEND.onrender.com/api",
+    productionApiUrl: "https://protocol-03-00u9.onrender.com/api",
 
     // Automatically select API URL
     apiBaseUrl:
         window.location.hostname === "localhost" ||
         window.location.hostname === "127.0.0.1"
             ? "http://localhost:5000/api"
-            : "https://YOUR-BACKEND.onrender.com/api",
+            : "https://protocol-03-00u9.onrender.com/api",
 
     requestTimeout: 15000,
 
