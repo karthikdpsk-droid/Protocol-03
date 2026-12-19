@@ -491,20 +491,25 @@ document.querySelectorAll("[data-goto]").forEach(button => {
    6. DASHBOARD
    ===================================================== */
 
+
+/* =====================================================
+   6. DASHBOARD
+   BRANDVAULT - HUMAN ACCEPT INTEGRATION
+   ===================================================== */
+
 function renderDashboard() {
 
-    // Count reviews waiting for a decision
-    const pending = reviews.filter(review =>
-        review.status === "pending" &&
-        !review.localDecisionStatus
+    // Pending reviews awaiting human decisions
+    const pending = reviews.filter(
+        review => review.status === "pending"
     ).length;
 
-    // Count approved decisions
+    // Approved decisions
     const approved = decisions.filter(
         decision => decision.status === "approved"
     ).length;
 
-    // Update dashboard statistics
+    // Dashboard statistics
     const totalBrandsElement =
         document.getElementById("total-brands");
 
@@ -517,29 +522,176 @@ function renderDashboard() {
     const approvedDecisionsElement =
         document.getElementById("approved-decisions");
 
-    if (totalBrandsElement) {
+    if (totalBrandsElement)
         totalBrandsElement.textContent = brands.length;
-    }
 
-    if (totalReviewsElement) {
+    if (totalReviewsElement)
         totalReviewsElement.textContent = reviews.length;
-    }
 
-    if (pendingApprovalsElement) {
+    if (pendingApprovalsElement)
         pendingApprovalsElement.textContent = pending;
-    }
 
-    if (approvedDecisionsElement) {
+    if (approvedDecisionsElement)
         approvedDecisionsElement.textContent = approved;
-    }
+
+    // Render pending reviews with human actions
+    renderDashboardPendingReviews();
 
     // Render recent activities
     renderActivities();
 }
 
+
+/* =====================================================
+   DASHBOARD - PENDING HUMAN REVIEWS
+   ===================================================== */
+
+function renderDashboardPendingReviews() {
+
+    const container = document.getElementById(
+        "dashboard-pending-reviews"
+    );
+
+    if (!container) return;
+
+    const pendingReviews = reviews.filter(
+        review => review.status === "pending"
+    );
+
+    if (!pendingReviews.length) {
+
+        container.innerHTML = `
+            <div class="empty-state">
+                <span>✓</span>
+                <p>No pending reviews</p>
+                <small>All submitted reviews have been processed.</small>
+            </div>
+        `;
+
+        return;
+    }
+
+    container.innerHTML = pendingReviews.map(review => `
+
+        <div class="decision-card">
+
+            <h4>
+                ${escapeHTML(review.brandName)}
+            </h4>
+
+            <p>
+                Campaign:
+                ${escapeHTML(review.campaign)}
+            </p>
+
+            <p>
+                Detected violations:
+                ${Array.isArray(review.violations)
+                    ? review.violations.length
+                    : 0}
+            </p>
+
+            <p>
+                Submitted:
+                ${formatDate(review.createdAt)}
+            </p>
+
+            <span class="status-badge">
+                Pending Human Review
+            </span>
+
+            <div class="decision-actions">
+
+                <button
+                    type="button"
+                    class="approve-button"
+                    data-dashboard-accept="${escapeHTML(review.id)}">
+
+                    ✓ Human Accept
+
+                </button>
+
+                <button
+                    type="button"
+                    class="reject-button"
+                    data-dashboard-reject="${escapeHTML(review.id)}">
+
+                    ✕ Reject
+
+                </button>
+
+            </div>
+
+        </div>
+
+    `).join("");
+}
+
+
+/* =====================================================
+   DASHBOARD - HUMAN DECISION EVENTS
+   ===================================================== */
+
+const dashboardPendingContainer =
+    document.getElementById("dashboard-pending-reviews");
+
+if (dashboardPendingContainer) {
+
+    dashboardPendingContainer.addEventListener(
+        "click",
+        event => {
+
+            const acceptButton = event.target.closest(
+                "[data-dashboard-accept]"
+            );
+
+            const rejectButton = event.target.closest(
+                "[data-dashboard-reject]"
+            );
+
+            if (!acceptButton && !rejectButton) return;
+
+            const reviewId = acceptButton
+                ? acceptButton.dataset.dashboardAccept
+                : rejectButton.dataset.dashboardReject;
+
+            const review = reviews.find(
+                item => String(item.id) === String(reviewId)
+            );
+
+            if (!review || review.status !== "pending") {
+
+                showToast("This review is no longer pending.");
+
+                return;
+            }
+
+            const action = acceptButton
+                ? "approved"
+                : "rejected";
+
+            const confirmed = window.confirm(
+                `Are you sure you want to ${action} this review?`
+            );
+
+            if (!confirmed) return;
+
+            // Reuse existing human decision workflow
+            recordDecision(review, action);
+        }
+    );
+}
+
+
+/* =====================================================
+   RECENT ACTIVITIES
+   ===================================================== */
+
 function renderActivities() {
 
-    const container = document.getElementById("recent-activities");
+    const container = document.getElementById(
+        "recent-activities"
+    );
 
     if (!container) return;
 
@@ -558,15 +710,22 @@ function renderActivities() {
 
     container.innerHTML = activities.slice(0, 6).map(activity => `
         <div class="activity-item">
+
             <div class="activity-icon">✓</div>
+
             <div>
-                <strong>${escapeHTML(activity.message)}</strong>
-                <small>${formatDate(activity.date)}</small>
+                <strong>
+                    ${escapeHTML(activity.message)}
+                </strong>
+
+                <small>
+                    ${formatDate(activity.date)}
+                </small>
             </div>
+
         </div>
     `).join("");
 }
-
 
 
 /* =====================================================
