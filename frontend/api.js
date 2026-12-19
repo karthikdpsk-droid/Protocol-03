@@ -14,7 +14,7 @@ const API_CONFIG = {
     timeout: APP_CONFIG.requestTimeout || 15000,
 
     headers: {
-        "Accept": "application/json",
+        Accept: "application/json",
         "Content-Type": "application/json"
     }
 };
@@ -51,10 +51,6 @@ const apiService = {
             );
 
             if (response.status === 204) {
-                if (!response.ok) {
-                    throw new Error("Request failed.");
-                }
-
                 return null;
             }
 
@@ -67,15 +63,16 @@ const apiService = {
                 result = await response.json();
             } else {
 
-                const text = await response.text();
+                const responseText = await response.text();
 
                 if (!response.ok) {
                     throw new Error(
-                        text || `HTTP Error: ${response.status}`
+                        responseText ||
+                        `HTTP Error: ${response.status}`
                     );
                 }
 
-                if (text.trim()) {
+                if (responseText.trim()) {
                     throw new Error(
                         "Server returned a non-JSON response."
                     );
@@ -111,6 +108,8 @@ const apiService = {
 
         }
     },
+
+    /* HTTP METHODS */
 
     get(endpoint) {
         return this.request(endpoint, {
@@ -192,7 +191,9 @@ const apiService = {
         },
 
         getById(id) {
-            return apiService.get(`/reviews/${encodeURIComponent(id)}`);
+            return apiService.get(
+                `/reviews/${encodeURIComponent(id)}`
+            );
         },
 
         create(data) {
@@ -200,11 +201,16 @@ const apiService = {
         },
 
         update(id, data) {
-            return apiService.put(`/reviews/${encodeURIComponent(id)}`, data);
+            return apiService.put(
+                `/reviews/${encodeURIComponent(id)}`,
+                data
+            );
         },
 
         delete(id) {
-            return apiService.delete(`/reviews/${encodeURIComponent(id)}`);
+            return apiService.delete(
+                `/reviews/${encodeURIComponent(id)}`
+            );
         }
     },
 
@@ -217,7 +223,9 @@ const apiService = {
         },
 
         getById(id) {
-            return apiService.get(`/decisions/${encodeURIComponent(id)}`);
+            return apiService.get(
+                `/decisions/${encodeURIComponent(id)}`
+            );
         },
 
         create(data) {
@@ -225,11 +233,16 @@ const apiService = {
         },
 
         update(id, data) {
-            return apiService.put(`/decisions/${encodeURIComponent(id)}`, data);
+            return apiService.put(
+                `/decisions/${encodeURIComponent(id)}`,
+                data
+            );
         },
 
         delete(id) {
-            return apiService.delete(`/decisions/${encodeURIComponent(id)}`);
+            return apiService.delete(
+                `/decisions/${encodeURIComponent(id)}`
+            );
         }
     },
 
@@ -257,16 +270,28 @@ const apiService = {
             const params = new URLSearchParams();
 
             Object.entries(filters).forEach(([key, value]) => {
-                if (value) params.set(key, value);
+
+                if (
+                    value !== undefined &&
+                    value !== null &&
+                    value !== ""
+                ) {
+                    params.set(key, value);
+                }
+
             });
 
+            const query = params.toString();
+
             return apiService.get(
-                `/precedents?${params.toString()}`
+                `/precedents${query ? `?${query}` : ""}`
             );
         },
 
         getById(id) {
-            return apiService.get(`/precedents/${encodeURIComponent(id)}`);
+            return apiService.get(
+                `/precedents/${encodeURIComponent(id)}`
+            );
         }
     },
 
@@ -318,7 +343,10 @@ async function testAPIConnection() {
 
         const result = await apiService.health();
 
-        console.log("Backend connected successfully!", result);
+        console.log(
+            "Backend connected successfully!",
+            result
+        );
 
         return true;
 
