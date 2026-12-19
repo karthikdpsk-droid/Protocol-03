@@ -1,43 +1,70 @@
-# PROTOCOL 03 - Hostile Takeover
+# BrandVault
+
+### Brand Governance and Content Review Platform
+
+Developed during PROTOCOL 03 - Round 2: Hostile Takeover.
 
 ## Project Overview
-A functional prototype developed during the PROTOCOL 03
-Round 2 hackathon.
+
+BrandVault is a brand governance platform designed to
+support content review, identify brand guideline
+violations, and manage human review decisions.
+
+The platform aims to improve consistency in brand
+communication through structured review workflows
+and historical decision references.
+
+## Core Features
+
+- Dashboard statistics
+- Brand management
+- Copy review
+- Violation detection
+- Human decision workflow
+- Decision memory
+- Precedent search
 
 ## Technology Stack
-- Frontend: React, Vite, Tailwind CSS
+
 - Backend: Node.js, Express.js
-- Database: MongoDB Atlas, Mongoose
+- Database: MongoDB Atlas, Mongoose (planned)
 - API Communication: REST API, JSON
 - API Testing: Postman
-- Deployment: Vercel, Render
+- Deployment: Vercel, Render (planned)
 - Version Control: GitHub
 
+## System Architecture
+
+Frontend -> REST API -> Backend -> Database
+
 ## Project Structure
+
 - frontend/ - User interface
 - backend/ - APIs and business logic
-- docs/ - API contract and documentation
+- docs/API.md - Shared API standards
+- docs/TESTING.md - Application testing checklist
 
 ## Team Responsibilities
-- Frontend: UI/UX and frontend development
-- Backend: APIs and database management
-- Integration: Integration, testing and deployment
 
-## Development Standards
-- Follow the shared API contract.
-- Use consistent JSON response formats.
-- Use environment variables.
-- Never commit credentials or API keys.
-- Implement validation and error handling.
-- Maintain separate development branches.
-- Commit progress regularly.
-- Test features before merging.
-- Avoid unnecessary dependencies.
-- Prioritize functionality and stability.
+- Frontend: UI development and API connectivity
+- Backend: Business logic, APIs and database
+- Team Leader: Coordination, integration, testing
+  and deployment
+
+## Development Strategy
+
+- Incremental feature development
+- Parallel frontend and backend development
+- Early integration and deployment
+- Continuous testing
+- Meaningful GitHub commits
 
 ## Concept Attribution
+
 Based on the anonymized concept assigned by
 Team Code Variant during PROTOCOL 03 Round 2.
 
 ## Project Status
-Under development.
+
+Development in progress. Feature implementation,
+integration, testing and deployment are ongoing.
