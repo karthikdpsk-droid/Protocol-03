@@ -1,18 +1,18 @@
 /* =====================================================
    BRANDVAULT - CENTRAL API SERVICE
-   Brand Governance & Decision Memory
    ===================================================== */
 
 "use strict";
 
-/* =====================================================
-   1. API CONFIGURATION
-   ===================================================== */
+const APP_CONFIG = window.BRANDVAULT_CONFIG || {};
 
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = (
+    APP_CONFIG.apiBaseUrl || "http://localhost:5000/api"
+).replace(/\/+$/, "");
 
 const API_CONFIG = {
-    timeout: 15000,
+    timeout: APP_CONFIG.requestTimeout || 15000,
+
     headers: {
         "Accept": "application/json",
         "Content-Type": "application/json"
@@ -20,7 +20,7 @@ const API_CONFIG = {
 };
 
 /* =====================================================
-   2. CENTRAL REQUEST HANDLER
+   CENTRAL REQUEST HANDLER
    ===================================================== */
 
 const apiService = {
@@ -50,22 +50,23 @@ const apiService = {
                 }
             );
 
-            // Handle empty responses (e.g. HTTP 204)
             if (response.status === 204) {
                 if (!response.ok) {
                     throw new Error("Request failed.");
                 }
+
                 return null;
             }
 
             const contentType =
                 response.headers.get("content-type") || "";
 
-            let result;
+            let result = null;
 
             if (contentType.includes("application/json")) {
                 result = await response.json();
             } else {
+
                 const text = await response.text();
 
                 if (!response.ok) {
@@ -74,9 +75,11 @@ const apiService = {
                     );
                 }
 
-                throw new Error(
-                    "Server returned a non-JSON response."
-                );
+                if (text.trim()) {
+                    throw new Error(
+                        "Server returned a non-JSON response."
+                    );
+                }
             }
 
             if (!response.ok || result?.success === false) {
@@ -94,7 +97,7 @@ const apiService = {
 
             if (error.name === "AbortError") {
                 throw new Error(
-                    "Request timed out. Please check the backend server."
+                    "Request timed out. Check the backend server."
                 );
             }
 
@@ -109,66 +112,46 @@ const apiService = {
         }
     },
 
-    /* =================================================
-       3. HTTP METHODS
-       ================================================= */
-
     get(endpoint) {
-
         return this.request(endpoint, {
             method: "GET"
         });
-
     },
 
     post(endpoint, data) {
-
         return this.request(endpoint, {
             method: "POST",
             body: JSON.stringify(data)
         });
-
     },
 
     put(endpoint, data) {
-
         return this.request(endpoint, {
             method: "PUT",
             body: JSON.stringify(data)
         });
-
     },
 
     patch(endpoint, data) {
-
         return this.request(endpoint, {
             method: "PATCH",
             body: JSON.stringify(data)
         });
-
     },
 
     delete(endpoint) {
-
         return this.request(endpoint, {
             method: "DELETE"
         });
-
     },
 
-    /* =================================================
-       4. SERVER HEALTH CHECK
-       ================================================= */
+    /* HEALTH CHECK */
 
     health() {
-
         return this.get("/health");
-
     },
 
-    /* =================================================
-       5. BRAND CONFIGURATION
-       ================================================= */
+    /* BRAND MANAGEMENT */
 
     brands: {
 
@@ -183,10 +166,7 @@ const apiService = {
         },
 
         create(brandData) {
-            return apiService.post(
-                "/brands",
-                brandData
-            );
+            return apiService.post("/brands", brandData);
         },
 
         update(id, brandData) {
@@ -201,12 +181,9 @@ const apiService = {
                 `/brands/${encodeURIComponent(id)}`
             );
         }
-
     },
 
-    /* =================================================
-       6. COPY REVIEW
-       ================================================= */
+    /* COPY REVIEW */
 
     reviews: {
 
@@ -215,36 +192,23 @@ const apiService = {
         },
 
         getById(id) {
-            return apiService.get(
-                `/reviews/${encodeURIComponent(id)}`
-            );
+            return apiService.get(`/reviews/${encodeURIComponent(id)}`);
         },
 
-        create(reviewData) {
-            return apiService.post(
-                "/reviews",
-                reviewData
-            );
+        create(data) {
+            return apiService.post("/reviews", data);
         },
 
-        update(id, reviewData) {
-            return apiService.put(
-                `/reviews/${encodeURIComponent(id)}`,
-                reviewData
-            );
+        update(id, data) {
+            return apiService.put(`/reviews/${encodeURIComponent(id)}`, data);
         },
 
         delete(id) {
-            return apiService.delete(
-                `/reviews/${encodeURIComponent(id)}`
-            );
+            return apiService.delete(`/reviews/${encodeURIComponent(id)}`);
         }
-
     },
 
-    /* =================================================
-       7. HUMAN DECISION CENTER
-       ================================================= */
+    /* DECISIONS */
 
     decisions: {
 
@@ -253,36 +217,23 @@ const apiService = {
         },
 
         getById(id) {
-            return apiService.get(
-                `/decisions/${encodeURIComponent(id)}`
-            );
+            return apiService.get(`/decisions/${encodeURIComponent(id)}`);
         },
 
-        create(decisionData) {
-            return apiService.post(
-                "/decisions",
-                decisionData
-            );
+        create(data) {
+            return apiService.post("/decisions", data);
         },
 
-        update(id, decisionData) {
-            return apiService.put(
-                `/decisions/${encodeURIComponent(id)}`,
-                decisionData
-            );
+        update(id, data) {
+            return apiService.put(`/decisions/${encodeURIComponent(id)}`, data);
         },
 
         delete(id) {
-            return apiService.delete(
-                `/decisions/${encodeURIComponent(id)}`
-            );
+            return apiService.delete(`/decisions/${encodeURIComponent(id)}`);
         }
-
     },
 
-    /* =================================================
-       8. DECISION MEMORY
-       ================================================= */
+    /* DECISION MEMORY */
 
     memory: {
 
@@ -291,20 +242,13 @@ const apiService = {
         },
 
         search(keyword) {
-
-            const query = encodeURIComponent(keyword);
-
             return apiService.get(
-                `/decisions/search?q=${query}`
+                `/decisions/search?q=${encodeURIComponent(keyword)}`
             );
-
         }
-
     },
 
-    /* =================================================
-       9. PRECEDENT FINDER
-       ================================================= */
+    /* PRECEDENT FINDER */
 
     precedents: {
 
@@ -312,39 +256,21 @@ const apiService = {
 
             const params = new URLSearchParams();
 
-            if (filters.keyword) {
-                params.set("keyword", filters.keyword);
-            }
-
-            if (filters.brandId) {
-                params.set("brandId", filters.brandId);
-            }
-
-            if (filters.campaign) {
-                params.set("campaign", filters.campaign);
-            }
-
-            if (filters.expiry) {
-                params.set("expiry", filters.expiry);
-            }
+            Object.entries(filters).forEach(([key, value]) => {
+                if (value) params.set(key, value);
+            });
 
             return apiService.get(
                 `/precedents?${params.toString()}`
             );
-
         },
 
         getById(id) {
-            return apiService.get(
-                `/precedents/${encodeURIComponent(id)}`
-            );
+            return apiService.get(`/precedents/${encodeURIComponent(id)}`);
         }
-
     },
 
-    /* =================================================
-       10. PRECEDENT CONFIRMATIONS
-       ================================================= */
+    /* CONFIRMATIONS */
 
     confirmations: {
 
@@ -352,18 +278,12 @@ const apiService = {
             return apiService.get("/confirmations");
         },
 
-        create(confirmationData) {
-            return apiService.post(
-                "/confirmations",
-                confirmationData
-            );
+        create(data) {
+            return apiService.post("/confirmations", data);
         }
-
     },
 
-    /* =================================================
-       11. RECENT ACTIVITIES
-       ================================================= */
+    /* ACTIVITIES */
 
     activities: {
 
@@ -371,31 +291,23 @@ const apiService = {
             return apiService.get("/activities");
         },
 
-        create(activityData) {
-            return apiService.post(
-                "/activities",
-                activityData
-            );
+        create(data) {
+            return apiService.post("/activities", data);
         }
-
     },
 
-    /* =================================================
-       12. DASHBOARD
-       ================================================= */
+    /* DASHBOARD */
 
     dashboard: {
 
         getSummary() {
             return apiService.get("/dashboard");
         }
-
     }
-
 };
 
 /* =====================================================
-   13. CONNECTION TEST
+   CONNECTION TEST
    ===================================================== */
 
 async function testAPIConnection() {
@@ -406,33 +318,29 @@ async function testAPIConnection() {
 
         const result = await apiService.health();
 
-        console.log(
-            "BrandVault backend connected successfully!",
-            result
-        );
+        console.log("Backend connected successfully!", result);
 
         return true;
 
     } catch (error) {
 
         console.error(
-            "BrandVault backend connection failed:",
+            "Backend connection failed:",
             error.message
         );
 
         return false;
-
     }
-
 }
 
 /* =====================================================
-   14. EXPORT FOR OTHER FRONTEND FILES
+   EXPORT
    ===================================================== */
-
-// Makes the service accessible to app.js.
 
 window.apiService = apiService;
 window.testAPIConnection = testAPIConnection;
 
-console.log("BrandVault API service initialized.");
+console.log(
+    "BrandVault API initialized:",
+    API_BASE_URL
+);

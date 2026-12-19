@@ -1,29 +1,34 @@
-
 /* ==========================================
    BRANDVAULT - APPLICATION CONFIGURATION
    ========================================== */
 
+"use strict";
+
 window.BRANDVAULT_CONFIG = Object.freeze({
 
-    // Application details
     appName: "BrandVault",
     appVersion: "1.0.0",
 
-    // Application mode
-    // "demo" = Use browser localStorage
-    // "api"  = Connect to teammates' backend
-    mode: "demo",
+    // Change to "production" when deploying
+    mode: "development",
 
-    // Backend configuration
-    apiBaseUrl: "http://localhost:5000/api",
+    // Local backend URL
+    developmentApiUrl: "http://localhost:5000/api",
 
-    // API settings
+    // Replace with your actual Render backend URL
+    productionApiUrl: "https://YOUR-BACKEND.onrender.com/api",
+
+    // Automatically select API URL
+    apiBaseUrl:
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1"
+            ? "http://localhost:5000/api"
+            : "https://YOUR-BACKEND.onrender.com/api",
+
     requestTimeout: 15000,
 
-    // Storage settings
     storagePrefix: "brandvault_",
 
-    // Features
     features: {
         landingPage: true,
         dashboard: true,
@@ -35,7 +40,6 @@ window.BRANDVAULT_CONFIG = Object.freeze({
         notifications: true
     },
 
-    // Validation settings
     validation: {
         minimumBrandNameLength: 2,
         maximumBrandNameLength: 100,
@@ -43,5 +47,3 @@ window.BRANDVAULT_CONFIG = Object.freeze({
     }
 
 });
-
-console.log("BrandVault configuration loaded successfully.");
