@@ -3,7 +3,7 @@
    BRANDVAULT
    Brand Governance & Decision Memory
    Frontend - Vanilla JavaScript
-   Backend API Integration - Brand Management
+   Backend API Integration - Brand Management + Copy Review
    ===================================================== */
 
 "use strict";
@@ -13,7 +13,6 @@
    ===================================================== */
 
 const STORAGE_KEYS = {
-    reviews: "brandvault_reviews",
     decisions: "brandvault_decisions",
     activities: "brandvault_activities",
     confirmations: "brandvault_confirmations"
@@ -39,10 +38,11 @@ function saveData(key, data) {
     }
 }
 
-// Brand data comes exclusively from the backend API.
+// Backend-managed data.
 let brands = [];
+let reviews = [];
 
-let reviews = loadData(STORAGE_KEYS.reviews);
+// Existing localStorage-managed data.
 let decisions = loadData(STORAGE_KEYS.decisions);
 let activities = loadData(STORAGE_KEYS.activities);
 let confirmations = loadData(STORAGE_KEYS.confirmations);
@@ -51,6 +51,8 @@ let currentReviewId = null;
 
 let brandLoading = false;
 let brandSaving = false;
+let reviewLoading = false;
+let reviewSaving = false;
 
 
 /* =====================================================
@@ -97,9 +99,7 @@ function isExpired(expiryDate) {
 
     const expiry = new Date(expiryDate);
 
-    if (Number.isNaN(expiry.getTime())) {
-        return true;
-    }
+    if (Number.isNaN(expiry.getTime())) return true;
 
     expiry.setHours(23, 59, 59, 999);
 
@@ -112,6 +112,7 @@ function showToast(message) {
     if (!container) return;
 
     const toast = document.createElement("div");
+
     toast.className = "toast";
     toast.textContent = message;
 
@@ -135,15 +136,15 @@ function addActivity(message) {
 }
 
 function getBrand(brandId) {
-    return brands.find(brand => brand.id === String(brandId));
+    return brands.find(
+        brand => brand.id === String(brandId)
+    );
 }
 
 
 /* =====================================================
    3. BRAND API HELPERS
    ===================================================== */
-
-// Convert MongoDB _id into frontend id.
 
 function normalizeBrand(brand) {
 
@@ -153,26 +154,27 @@ function normalizeBrand(brand) {
 
     const id = brand._id || brand.id;
 
-    if (id === undefined || id === null || id === "") {
-        throw new Error("Brand ID missing from backend response.");
+    if (!id) {
+        throw new Error("Brand ID missing from backend.");
     }
 
     return {
         ...brand,
         id: String(id),
+
         prohibitedWords: Array.isArray(brand.prohibitedWords)
             ? brand.prohibitedWords : [],
+
         approvedPhrases: Array.isArray(brand.approvedPhrases)
             ? brand.approvedPhrases : [],
+
         rules: Array.isArray(brand.rules)
             ? brand.rules : [],
+
         approvedFacts: Array.isArray(brand.approvedFacts)
             ? brand.approvedFacts : []
     };
 }
-
-
-// Extract all brands from common API response structures.
 
 function extractBrandList(response) {
 
@@ -188,9 +190,6 @@ function extractBrandList(response) {
 
     return list.map(normalizeBrand);
 }
-
-
-// Load brands from backend.
 
 async function loadBrands() {
 
@@ -240,20 +239,181 @@ async function loadBrands() {
                 ?.addEventListener("click", loadBrands);
         }
 
-        showToast("Unable to load brands. Please try again.");
+        showToast("Unable to load brands.");
+
+        throw error;
+
+    } finally {
+        brandLoading = false;
+    }
+}
+
+
+/* =====================================================
+   4. REVIEW API INTEGRATION
+   ===================================================== */
+
+// Extract backend review ID and normalize review fields.
+
+function normalizeReview(review) {
+    if (!review || typeof review !== "object") {
+        return null;
+    }
+
+    const id = String(review._id || review.id || "");
+
+    // Check whether a decision has already been recorded locally
+    const localDecision = decisions.find(
+        decision => String(decision.reviewId) === id
+    );
+
+    const rawViolations = Array.isArray(review.violations)
+        ? review.violations
+        : [];
+
+    const violations = rawViolations.map(violation => ({
+        term:
+            violation.term ||
+            violation.word ||
+            violation.detectedWord ||
+            violation.prohibitedWord ||
+            "Unknown term",
+
+        explanation:
+            violation.explanation ||
+            violation.message ||
+            violation.description ||
+            "A brand rule violation was detected.",
+
+        citation: {
+            exactText:
+                violation.citation?.exactText ||
+                violation.exactText ||
+                violation.matchedText ||
+                violation.term ||
+                violation.word ||
+                "",
+
+            source:
+                violation.citation?.source ||
+                violation.source ||
+                "Submitted copy"
+        }
+    }));
+
+    return {
+        ...review,
+
+        id,
+        brandId: String(
+            review.brandId?._id ||
+            review.brandId ||
+            ""
+        ),
+
+        brandName:
+            review.brandName ||
+            review.brand?.name ||
+            getBrand(review.brandId?._id || review.brandId)?.name ||
+            "Unknown Brand",
+
+        campaign: review.campaign || "Untitled Campaign",
+        copy: review.copy || "",
+
+        violations,
+
+        brandRules: Array.isArray(review.brandRules)
+            ? review.brandRules
+            : [],
+
+        suggestedCopy: review.suggestedCopy || "",
+
+        status: (
+            review.status ||
+            review.reviewStatus ||
+            "pending"
+        ).toLowerCase(),
+
+        // Used to prevent already-decided reviews appearing as pending
+        localDecisionStatus: localDecision?.status || null,
+
+        createdAt:
+            review.createdAt ||
+            review.updatedAt ||
+            new Date().toISOString()
+    };
+}
+
+
+// Extract reviews from supported response structures.
+
+function extractReviews(response) {
+
+    const data = response?.data ?? response;
+
+    const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.reviews)
+            ? data.reviews
+            : null;
+
+    if (!list) {
+        throw new Error(
+            "Unexpected review history response. Expected an array of reviews."
+        );
+    }
+
+    return list.map(normalizeReview);
+}
+
+
+// Load review history from backend.
+
+async function loadReviews() {
+
+    if (reviewLoading) return reviews;
+
+    reviewLoading = true;
+
+    const container = document.getElementById("decision-list");
+
+    if (container && reviews.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <p>Loading review history...</p>
+            </div>
+        `;
+    }
+
+    try {
+
+        const response = await apiService.reviews.list();
+
+        reviews = extractReviews(response);
+
+        renderDashboard();
+        renderPendingDecisions();
+
+        return reviews;
+
+    } catch (error) {
+
+        console.error("Review history loading failed:", error);
+
+        showToast("Unable to load review history.");
 
         throw error;
 
     } finally {
 
-        brandLoading = false;
+        reviewLoading = false;
 
     }
 }
 
 
 /* =====================================================
-   4. PAGE NAVIGATION
+   5. PAGE NAVIGATION
    ===================================================== */
 
 function navigateTo(pageId) {
@@ -269,10 +429,12 @@ function navigateTo(pageId) {
     target.classList.add("active");
 
     document.querySelectorAll(".nav-link").forEach(link => {
+
         link.classList.toggle(
             "active",
             link.dataset.page === pageId
         );
+
     });
 
     const titles = {
@@ -284,59 +446,94 @@ function navigateTo(pageId) {
         precedents: "Precedent Finder"
     };
 
-    document.getElementById("breadcrumb-title").textContent =
-        titles[pageId] || "Dashboard";
+    const breadcrumb = document.getElementById("breadcrumb-title");
+
+    if (breadcrumb) {
+        breadcrumb.textContent = titles[pageId] || "Dashboard";
+    }
 
     if (pageId === "brands") renderBrands();
+
     if (pageId === "review") populateBrandDropdowns();
+
     if (pageId === "decisions") renderPendingDecisions();
+
     if (pageId === "memory") renderMemory();
+
     if (pageId === "precedents") populateBrandDropdowns();
+
     if (pageId === "dashboard") renderDashboard();
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 document.querySelectorAll(".nav-link").forEach(link => {
+
     link.addEventListener("click", event => {
+
         event.preventDefault();
+
         navigateTo(link.dataset.page);
+
     });
+
 });
 
 document.querySelectorAll("[data-goto]").forEach(button => {
+
     button.addEventListener("click", () => {
         navigateTo(button.dataset.goto);
     });
+
 });
 
-
 /* =====================================================
-   5. DASHBOARD
+   6. DASHBOARD
    ===================================================== */
 
 function renderDashboard() {
 
-    const pending = reviews.filter(
-        review => review.status === "pending"
+    // Count reviews waiting for a decision
+    const pending = reviews.filter(review =>
+        review.status === "pending" &&
+        !review.localDecisionStatus
     ).length;
 
+    // Count approved decisions
     const approved = decisions.filter(
         decision => decision.status === "approved"
     ).length;
 
-    document.getElementById("total-brands").textContent =
-        brands.length;
+    // Update dashboard statistics
+    const totalBrandsElement =
+        document.getElementById("total-brands");
 
-    document.getElementById("total-reviews").textContent =
-        reviews.length;
+    const totalReviewsElement =
+        document.getElementById("total-reviews");
 
-    document.getElementById("pending-approvals").textContent =
-        pending;
+    const pendingApprovalsElement =
+        document.getElementById("pending-approvals");
 
-    document.getElementById("approved-decisions").textContent =
-        approved;
+    const approvedDecisionsElement =
+        document.getElementById("approved-decisions");
 
+    if (totalBrandsElement) {
+        totalBrandsElement.textContent = brands.length;
+    }
+
+    if (totalReviewsElement) {
+        totalReviewsElement.textContent = reviews.length;
+    }
+
+    if (pendingApprovalsElement) {
+        pendingApprovalsElement.textContent = pending;
+    }
+
+    if (approvedDecisionsElement) {
+        approvedDecisionsElement.textContent = approved;
+    }
+
+    // Render recent activities
     renderActivities();
 }
 
@@ -347,6 +544,7 @@ function renderActivities() {
     if (!container) return;
 
     if (!activities.length) {
+
         container.innerHTML = `
             <div class="empty-state">
                 <span>◷</span>
@@ -354,6 +552,7 @@ function renderActivities() {
                 <small>Your activities will appear here.</small>
             </div>
         `;
+
         return;
     }
 
@@ -369,8 +568,9 @@ function renderActivities() {
 }
 
 
+
 /* =====================================================
-   6. BRAND CONFIGURATION
+   7. BRAND CONFIGURATION
    ===================================================== */
 
 const brandFormPanel = document.getElementById("brand-form-panel");
@@ -437,6 +637,7 @@ document.getElementById("cancel-brand-form")
     .addEventListener("click", closeBrandForm);
 
 function getListItems(elementId) {
+
     const element = document.getElementById(elementId);
 
     if (!element) return [];
@@ -447,13 +648,10 @@ function getListItems(elementId) {
         .filter(Boolean);
 }
 
-
-// Build request body.
-// MongoDB ID is generated and managed by the backend.
-
 function getBrandPayload() {
 
     return {
+
         name: document.getElementById("brand-name").value.trim(),
 
         voice: document.getElementById("brand-voice").value.trim(),
@@ -467,11 +665,9 @@ function getBrandPayload() {
         rules: getListItems("brand-rules"),
 
         approvedFacts: getListItems("approved-facts")
+
     };
 }
-
-
-// CREATE AND UPDATE BRAND THROUGH BACKEND API.
 
 brandForm.addEventListener("submit", async event => {
 
@@ -511,7 +707,9 @@ brandForm.addEventListener("submit", async event => {
     );
 
     if (duplicate) {
+
         showToast("A brand with this name already exists.");
+
         return;
     }
 
@@ -534,10 +732,7 @@ brandForm.addEventListener("submit", async event => {
 
         if (existingId) {
 
-            await apiService.brands.update(
-                existingId,
-                brandData
-            );
+            await apiService.brands.update(existingId, brandData);
 
             showToast("Brand updated successfully!");
 
@@ -554,31 +749,27 @@ brandForm.addEventListener("submit", async event => {
 
         closeBrandForm();
 
-        // Refresh from backend after successful operation.
         await loadBrands();
 
     } catch (error) {
 
         console.error("Brand save failed:", error);
 
-        showToast(
-            `Unable to save brand: ${error.message}`
-        );
+        showToast(`Unable to save brand: ${error.message}`);
 
     } finally {
 
         brandSaving = false;
 
         if (submitButton) {
+
             submitButton.disabled = false;
+
             submitButton.textContent =
                 originalText || "Save Brand";
         }
     }
 });
-
-
-// RENDER BRANDS.
 
 function renderBrands() {
 
@@ -602,6 +793,7 @@ function renderBrands() {
     container.innerHTML = brands.map(brand => `
         <div class="brand-card">
             <div>
+
                 <h4>${escapeHTML(brand.name)}</h4>
 
                 <p>${escapeHTML(
@@ -619,6 +811,7 @@ function renderBrands() {
                 <p>Configured rules:
                     ${(brand.rules || []).length}
                 </p>
+
             </div>
 
             <div class="brand-card-actions">
@@ -640,9 +833,6 @@ function renderBrands() {
     `).join("");
 }
 
-
-// EDIT AND DELETE BRAND EVENTS.
-
 document.getElementById("brand-list")
     .addEventListener("click", async event => {
 
@@ -656,9 +846,7 @@ document.getElementById("brand-list")
 
         if (editButton) {
 
-            const brand = getBrand(
-                editButton.dataset.editBrand
-            );
+            const brand = getBrand(editButton.dataset.editBrand);
 
             if (brand) openBrandForm(brand);
 
@@ -667,8 +855,7 @@ document.getElementById("brand-list")
 
         if (deleteButton) {
 
-            const deleteId =
-                deleteButton.dataset.deleteBrand;
+            const deleteId = deleteButton.dataset.deleteBrand;
 
             const brand = getBrand(deleteId);
 
@@ -691,16 +878,13 @@ document.getElementById("brand-list")
 
                 addActivity(`Deleted brand: ${brand.name}`);
 
-                // Refresh all brand-dependent UI.
                 await loadBrands();
 
             } catch (error) {
 
                 console.error("Brand deletion failed:", error);
 
-                showToast(
-                    `Unable to delete brand: ${error.message}`
-                );
+                showToast(`Unable to delete brand: ${error.message}`);
 
                 deleteButton.disabled = false;
                 deleteButton.textContent = "Delete";
@@ -710,7 +894,7 @@ document.getElementById("brand-list")
 
 
 /* =====================================================
-   7. BRAND DROPDOWNS
+   8. BRAND DROPDOWNS
    ===================================================== */
 
 function populateBrandDropdowns() {
@@ -758,128 +942,85 @@ function populateBrandDropdowns() {
 
 
 /* =====================================================
-   8. COPY REVIEW AND RULE CHECKING
+   9. COPY REVIEW - BACKEND INTEGRATION
    ===================================================== */
 
 const reviewCopy = document.getElementById("review-copy");
 
-reviewCopy.addEventListener("input", () => {
+if (reviewCopy) {
 
-    document.getElementById("character-count").textContent =
-        `${reviewCopy.value.length} characters`;
-});
+    reviewCopy.addEventListener("input", () => {
 
-function checkBrandRules(copy, brand) {
+        const counter = document.getElementById("character-count");
 
-    const violations = [];
-
-    const configuredTerms = brand.prohibitedWords || [];
-
-    configuredTerms.forEach(term => {
-
-        if (!term.trim()) return;
-
-        const escapedTerm = term.replace(
-            /[.*+?^${}()|[\]\\]/g,
-            "\\$&"
-        );
-
-        const pattern = new RegExp(
-            `(^|[^\\p{L}\\p{N}_])(${escapedTerm})(?=$|[^\\p{L}\\p{N}_])`,
-            "giu"
-        );
-
-        let match;
-
-        while ((match = pattern.exec(copy)) !== null) {
-
-            violations.push({
-                id: createId(),
-                term: match[2],
-
-                start: match.index + match[1].length,
-
-                end: match.index +
-                    match[1].length +
-                    match[2].length,
-
-                rule: `Prohibited word: "${term}"`,
-
-                citation: {
-                    type: "configured_prohibited_word",
-                    exactText: term,
-                    source: "Brand Configuration → Prohibited Words"
-                },
-
-                explanation:
-                    `The term "${term}" appears in the configured prohibited-word list.`
-            });
+        if (counter) {
+            counter.textContent =
+                `${reviewCopy.value.length} characters`;
         }
     });
-
-    return violations;
 }
 
-function createSuggestedCopy(copy, violations) {
 
-    let revised = copy;
-
-    const sortedViolations = [...violations].sort(
-        (a, b) => b.start - a.start
-    );
-
-    sortedViolations.forEach(violation => {
-
-        revised =
-            revised.slice(0, violation.start) +
-            "[replace with approved wording]" +
-            revised.slice(violation.end);
-    });
-
-    return revised;
-}
+// Display backend review results.
 
 function renderReviewResults(review) {
 
     const container = document.getElementById("review-results");
 
-    if (!review) return;
+    if (!container || !review) return;
+
+    const violations = review.violations || [];
 
     let violationHTML = "";
 
-    if (review.violations.length) {
+    if (violations.length) {
 
-        violationHTML = review.violations.map(violation => `
-            <div class="violation-card">
+        violationHTML = violations.map(violation => {
 
-                <h4>⚠ ${escapeHTML(violation.term)}</h4>
+            const citation = violation.citation || {};
 
-                <p>${escapeHTML(violation.explanation)}</p>
+            return `
+                <div class="violation-card">
 
-                <div class="evidence">
+                    <h4>⚠ ${escapeHTML(violation.term)}</h4>
 
-                    <strong>Exact evidence:</strong><br>
+                    <p>
+                        ${escapeHTML(violation.explanation)}
+                    </p>
 
-                    ${escapeHTML(violation.citation.exactText)}
+                    <div class="evidence">
 
-                    <br><br>
+                        <strong>Exact evidence:</strong><br>
 
-                    <strong>Source:</strong><br>
+                        ${escapeHTML(
+                            citation.exactText ||
+                            violation.term
+                        )}
 
-                    ${escapeHTML(violation.citation.source)}
+                        <br><br>
+
+                        <strong>Source:</strong><br>
+
+                        ${escapeHTML(
+                            citation.source || "Backend violation detection"
+                        )}
+
+                    </div>
 
                 </div>
+            `;
 
-            </div>
-        `).join("");
+        }).join("");
 
     } else {
 
         violationHTML = `
             <div class="empty-state">
                 <span>✓</span>
-                <p>No configured prohibited words detected.</p>
-                <small>This is not a guarantee of full brand compliance.</small>
+                <p>No violations returned by backend.</p>
+                <small>
+                    This does not guarantee full brand compliance.
+                </small>
             </div>
         `;
     }
@@ -887,17 +1028,21 @@ function renderReviewResults(review) {
     const manualReview = review.brandRules.length
         ? `
             <div class="evidence">
-                <strong>Additional guidelines require human review:</strong>
+
+                <strong>Additional guidelines for human review:</strong>
+
                 <ul>
                     ${review.brandRules.map(rule =>
                         `<li>${escapeHTML(rule)}</li>`
                     ).join("")}
                 </ul>
+
             </div>
         `
         : "";
 
-    const revisedHTML = review.violations.length
+    // Only display suggested copy when backend provides it.
+    const revisedHTML = review.suggestedCopy
         ? `
             <div class="revised-copy">
 
@@ -908,6 +1053,7 @@ function renderReviewResults(review) {
                 </p>
 
                 <button
+                    type="button"
                     class="secondary-button"
                     id="copy-suggestion">
                     Copy Suggested Copy
@@ -921,7 +1067,7 @@ function renderReviewResults(review) {
         <div>
 
             <span class="status-badge">
-                Human review required
+                ${escapeHTML(review.status.toUpperCase())}
             </span>
 
             <p style="margin:15px 0;font-size:11px;">
@@ -934,10 +1080,20 @@ function renderReviewResults(review) {
                 Campaign:
                 <strong>${escapeHTML(review.campaign)}</strong>
 
+                <br>
+
+                Review ID:
+                <strong>${escapeHTML(review.id)}</strong>
+
+                <br>
+
+                Submitted:
+                <strong>${formatDate(review.createdAt)}</strong>
+
             </p>
 
             <h4 style="margin-bottom:12px;">
-                Detected Violations: ${review.violations.length}
+                Detected Violations: ${violations.length}
             </h4>
 
             ${violationHTML}
@@ -947,6 +1103,7 @@ function renderReviewResults(review) {
             ${revisedHTML}
 
             <button
+                type="button"
                 class="primary-button"
                 id="open-decision"
                 style="margin-top:18px;">
@@ -976,7 +1133,7 @@ function renderReviewResults(review) {
             } catch (error) {
 
                 showToast(
-                    "Clipboard unavailable. Select and copy manually."
+                    "Clipboard unavailable. Copy the text manually."
                 );
             }
         });
@@ -991,10 +1148,15 @@ function renderReviewResults(review) {
         });
 }
 
+
+// SUBMIT COPY TO BACKEND.
+
 document.getElementById("review-form")
-    .addEventListener("submit", event => {
+    .addEventListener("submit", async event => {
 
         event.preventDefault();
+
+        if (reviewSaving) return;
 
         const brandId =
             document.getElementById("review-brand").value;
@@ -1014,123 +1176,200 @@ document.getElementById("review-form")
             return;
         }
 
-        const violations = checkBrandRules(copy, brand);
+        reviewSaving = true;
 
-        const review = {
+        const submitButton = event.currentTarget.querySelector(
+            'button[type="submit"]'
+        );
 
-            id: createId(),
+        const originalText = submitButton?.textContent;
 
-            brandId,
-
-            brandName: brand.name,
-
-            campaign,
-
-            originalCopy: copy,
-
-            violations,
-
-            brandRules: [...(brand.rules || [])],
-
-            suggestedCopy: createSuggestedCopy(
-                copy,
-                violations
-            ),
-
-            status: "pending",
-
-            createdAt: new Date().toISOString()
-        };
-
-        reviews.unshift(review);
-
-        if (!saveData(STORAGE_KEYS.reviews, reviews)) {
-
-            reviews.shift();
-
-            return;
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
         }
 
-        currentReviewId = review.id;
+        try {
 
-        addActivity(`Reviewed copy for ${brand.name}`);
+            // Exact backend contract:
+            // POST /api/reviews
+            // { brandId, campaign, copy }
 
-        renderReviewResults(review);
+            const response = await apiService.reviews.create({
 
-        renderDashboard();
+                brandId: brandId,
 
-        showToast(
-            "Brand check completed. Human review required."
-        );
+                campaign: campaign,
+
+                copy: copy
+
+            });
+
+            // Backend returns data.review.
+            const savedReview = normalizeReview(
+                response?.data?.review ||
+                response?.review
+            );
+
+            currentReviewId = savedReview.id;
+
+            // Immediately display the actual POST response.
+            renderReviewResults(savedReview);
+
+            // Refresh complete review history from backend.
+            try {
+
+                await loadReviews();
+
+                const updatedReview = reviews.find(
+                    item => item.id === savedReview.id
+                ) || savedReview;
+
+                renderReviewResults(updatedReview);
+
+            } catch (historyError) {
+
+                // POST succeeded even if GET history failed.
+                console.error(
+                    "Review saved, but history refresh failed:",
+                    historyError
+                );
+
+                showToast(
+                    "Review submitted, but history could not refresh."
+                );
+            }
+
+            addActivity(`Reviewed copy for ${brand.name}`);
+
+            renderDashboard();
+
+            showToast("Copy review submitted successfully!");
+
+        } catch (error) {
+
+            console.error(
+                "Copy review submission failed:",
+                error
+            );
+
+            showToast(
+                `Review failed: ${error.message}`
+            );
+
+        } finally {
+
+            reviewSaving = false;
+
+            if (submitButton) {
+
+                submitButton.disabled = false;
+
+                submitButton.textContent =
+                    originalText || "Submit for Review";
+            }
+        }
     });
 
 
 /* =====================================================
-   9. HUMAN DECISION CENTER
+   10. HUMAN DECISION CENTER
+   Existing localStorage implementation
    ===================================================== */
 
 function renderPendingDecisions() {
+    const container =
+        document.getElementById("pendingDecisionsList");
 
-    const container = document.getElementById("decision-list");
+    if (!container) return;
 
-    const pendingReviews = reviews.filter(
-        review => review.status === "pending"
+    // Show only reviews that are still pending
+    // and do not already have a locally recorded decision.
+    const pendingReviews = reviews.filter(review =>
+        review.status === "pending" &&
+        !review.localDecisionStatus
     );
 
-    if (!pendingReviews.length) {
-
+    if (pendingReviews.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
-                <span>✓</span>
-                <p>No pending decisions</p>
-                <small>New copy reviews will appear here.</small>
+                <h3>No Pending Decisions</h3>
+
+                <p>
+                    All submitted reviews have been processed.
+                    New reviews will appear here.
+                </p>
             </div>
         `;
 
         return;
     }
 
-    container.innerHTML = pendingReviews.map(review => `
-        <div class="decision-card">
+    container.innerHTML = pendingReviews.map(review => {
+        const brandName = escapeHTML(
+            review.brandName || "Unknown Brand"
+        );
 
-            <h4>
-                ${escapeHTML(review.brandName)}
-                – ${escapeHTML(review.campaign)}
-            </h4>
+        const campaign = escapeHTML(
+            review.campaign || "Untitled Campaign"
+        );
 
-            <p>${escapeHTML(review.originalCopy)}</p>
+        const violationCount = Array.isArray(review.violations)
+            ? review.violations.length
+            : 0;
 
-            <p>Detected violations: ${review.violations.length}</p>
+        const reviewId = escapeHTML(review.id);
 
-            <p>Submitted: ${formatDate(review.createdAt)}</p>
+        return `
+            <div class="decision-card">
 
-            <div class="decision-actions">
+                <div class="decision-card-header">
+                    <div>
+                        <h3>${brandName}</h3>
 
-                <button
-                    class="approve-button"
-                    data-decision="approved"
-                    data-review-id="${escapeHTML(review.id)}">
-                    Approve
-                </button>
+                        <p>${campaign}</p>
+                    </div>
 
-                <button
-                    class="reject-button"
-                    data-decision="rejected"
-                    data-review-id="${escapeHTML(review.id)}">
-                    Reject
-                </button>
+                    <span class="status-badge pending">
+                        Pending
+                    </span>
+                </div>
 
-                <button
-                    class="exception-button"
-                    data-decision="exception"
-                    data-review-id="${escapeHTML(review.id)}">
-                    Scoped Exception
-                </button>
+                <div class="decision-card-details">
+
+                    <p>
+                        <strong>Violations:</strong>
+                        ${violationCount}
+                    </p>
+
+                    <p>
+                        <strong>Submitted:</strong>
+                        ${formatDate(review.createdAt)}
+                    </p>
+
+                </div>
+
+                <div class="decision-card-actions">
+
+                    <button
+                        class="btn btn-primary"
+                        onclick="viewReview('${reviewId}')"
+                    >
+                        View Review
+                    </button>
+
+                    <button
+                        class="btn btn-secondary"
+                        onclick="openDecisionCenter('${reviewId}')"
+                    >
+                        Make Decision
+                    </button>
+
+                </div>
 
             </div>
-
-        </div>
-    `).join("");
+        `;
+    }).join("");
 }
 
 document.getElementById("decision-list")
@@ -1277,18 +1516,9 @@ function recordDecision(review, action) {
         return;
     }
 
-    review.status = action;
-
-    review.decisionId = decision.id;
-
-    if (!saveData(STORAGE_KEYS.reviews, reviews)) {
-
-        showToast(
-            "Decision saved, but review status could not be updated."
-        );
-
-        return;
-    }
+    // Decision management is still localStorage-based.
+    // Do not pretend this updates the backend review status.
+    review.localDecisionStatus = action;
 
     addActivity(
         `${action === "exception"
@@ -1304,12 +1534,12 @@ function recordDecision(review, action) {
 
     renderDashboard();
 
-    showToast("Human decision recorded successfully.");
+    showToast("Local human decision recorded successfully.");
 }
 
 
 /* =====================================================
-   10. DECISION MEMORY
+   11. DECISION MEMORY
    ===================================================== */
 
 function getDecisionStatus(decision) {
@@ -1327,6 +1557,8 @@ function getDecisionStatus(decision) {
 function renderMemory() {
 
     const container = document.getElementById("memory-list");
+
+    if (!container) return;
 
     const activeExceptions = decisions.filter(
         decision =>
@@ -1350,7 +1582,7 @@ function renderMemory() {
         expiredExceptions.length;
 
     const search = (
-        document.getElementById("memory-search").value || ""
+        document.getElementById("memory-search")?.value || ""
     ).toLowerCase();
 
     const filtered = decisions.filter(decision => {
@@ -1445,7 +1677,7 @@ document.getElementById("memory-search")
 
 
 /* =====================================================
-   11. PRECEDENT FINDER
+   12. PRECEDENT FINDER
    ===================================================== */
 
 function renderPrecedents() {
@@ -1454,11 +1686,7 @@ function renderPrecedents() {
         "precedent-results"
     );
 
-    if (!container) {
-        console.error("Precedent results container not found.");
-        showToast("Precedent results section is unavailable.");
-        return;
-    }
+    if (!container) return;
 
     const keyword = (
         document.getElementById("precedent-search")?.value || ""
@@ -1476,10 +1704,12 @@ function renderPrecedents() {
         document.getElementById("precedent-expiry")?.value || ""
     );
 
-    // Search all recorded decisions, including rejected decisions.
     const results = decisions.filter(decision => {
 
-        if (brandId && String(decision.brandId) !== String(brandId)) {
+        if (
+            brandId &&
+            String(decision.brandId) !== String(brandId)
+        ) {
             return false;
         }
 
@@ -1518,27 +1748,15 @@ function renderPrecedents() {
         return true;
     });
 
-    console.log("Precedent search:", {
-        keyword,
-        brandId,
-        campaign,
-        totalDecisions: decisions.length,
-        matchingResults: results.length
-    });
-
     if (!results.length) {
 
         container.innerHTML = `
             <div class="empty-state">
                 <span>⌕</span>
                 <p>No matching precedents found.</p>
-                <small>
-                    Try another keyword or remove some filters.
-                </small>
+                <small>Try another keyword or remove some filters.</small>
             </div>
         `;
-
-        showToast("No matching precedents found.");
 
         return;
     }
@@ -1552,7 +1770,8 @@ function renderPrecedents() {
         const wrongCampaign = campaign &&
             (decision.campaignScope || "").toLowerCase() !== campaign;
 
-        const conflict = expired || wrongCampaign ||
+        const conflict = expired ||
+            wrongCampaign ||
             decision.status === "rejected";
 
         return `
@@ -1597,26 +1816,19 @@ function renderPrecedents() {
 
                 ${
                     expired
-                    ? `<p>
-                        ⚠ Expired decision. Cannot be reused as an active exception.
-                    </p>`
+                    ? `<p>⚠ Expired decision. Cannot be reused as an active exception.</p>`
                     : ""
                 }
 
                 ${
                     wrongCampaign
-                    ? `<p>
-                        ⚠ Campaign scope mismatch.
-                    </p>`
+                    ? `<p>⚠ Campaign scope mismatch.</p>`
                     : ""
                 }
 
                 ${
                     decision.status === "rejected"
-                    ? `<p>
-                        ⚠ This campaign was previously rejected.
-                        Human review is required.
-                    </p>`
+                    ? `<p>⚠ Previously rejected. Human review is required.</p>`
                     : ""
                 }
 
@@ -1646,13 +1858,9 @@ function renderPrecedents() {
 
     }).join("");
 
-    showToast(
-        `${results.length} matching precedent(s) found.`
-    );
+    showToast(`${results.length} matching precedent(s) found.`);
 }
 
-
-// Handle normal form submission.
 const precedentForm = document.getElementById("precedent-form");
 
 if (precedentForm) {
@@ -1664,25 +1872,8 @@ if (precedentForm) {
         renderPrecedents();
 
     });
-
-    // Also support buttons that are type="button".
-    precedentForm.querySelectorAll("button").forEach(button => {
-
-        button.addEventListener("click", event => {
-
-            if (button.type === "submit") return;
-
-            event.preventDefault();
-
-            renderPrecedents();
-
-        });
-
-    });
 }
 
-
-// Handle precedent confirmation.
 document.getElementById("precedent-results")
     ?.addEventListener("click", event => {
 
@@ -1692,8 +1883,7 @@ document.getElementById("precedent-results")
 
         if (!button) return;
 
-        const decisionId =
-            button.dataset.confirmPrecedent;
+        const decisionId = button.dataset.confirmPrecedent;
 
         const decision = decisions.find(
             item => item.id === decisionId
@@ -1733,11 +1923,11 @@ document.getElementById("precedent-results")
         }
 
         const confirmed = window.confirm(
-            `You are reviewing a previous ${decision.status} decision for ${decision.campaignScope}.
+            `Review previous ${decision.status} decision for ${decision.campaignScope}?
 
-This confirmation does not approve your current content.
+This does not approve your current content.
 
-Do you want to record that you reviewed this precedent?`
+Continue?`
         );
 
         if (!confirmed) return;
@@ -1781,8 +1971,9 @@ Do you want to record that you reviewed this precedent?`
 
     });
 
+
 /* =====================================================
-   12. GLOBAL SEARCH
+   13. GLOBAL SEARCH
    ===================================================== */
 
 document.getElementById("global-search")
@@ -1801,7 +1992,7 @@ document.getElementById("global-search")
 
 
 /* =====================================================
-   13. NOTIFICATIONS
+   14. NOTIFICATIONS
    ===================================================== */
 
 document.getElementById("notification-button")
@@ -1824,7 +2015,7 @@ document.getElementById("notification-button")
 
 
 /* =====================================================
-   14. INITIALIZATION
+   15. INITIALIZATION
    ===================================================== */
 
 async function initializeBrandVault() {
@@ -1843,8 +2034,25 @@ async function initializeBrandVault() {
 
     console.log("BrandVault frontend initialized.");
 
-    // Fetch brands from the actual backend.
-    await loadBrands();
+    try {
+
+        // Load backend brands first.
+        await loadBrands();
+
+        // Then load backend review history.
+        await loadReviews();
+
+        console.log(
+            "BrandVault backend integration initialized successfully."
+        );
+
+    } catch (error) {
+
+        console.error(
+            "BrandVault initialization error:",
+            error
+        );
+    }
 }
 
 initializeBrandVault();
