@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -15,15 +16,9 @@
 
 <body>
 
-    <!-- =========================================
-         MAIN APPLICATION
-    ========================================== -->
-
     <div class="app-container">
 
-        <!-- =====================================
-             SIDEBAR
-        ====================================== -->
+        <!-- SIDEBAR -->
 
         <aside class="sidebar">
 
@@ -94,9 +89,7 @@
         </aside>
 
 
-        <!-- =====================================
-             MAIN CONTENT
-        ====================================== -->
+        <!-- MAIN CONTENT -->
 
         <main class="main-content">
 
@@ -193,6 +186,45 @@
                 </div>
 
 
+                <!-- =================================
+                     NEW: PENDING HUMAN REVIEWS
+                ================================== -->
+
+                <section class="dashboard-pending-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <h3>Pending Human Reviews</h3>
+
+                            <p>
+                                Review AI-detected results and make
+                                the final human decision.
+                            </p>
+                        </div>
+
+                        <span class="status-badge">
+                            Awaiting Approval
+                        </span>
+
+                    </div>
+
+                    <div
+                        id="dashboard-pending-reviews"
+                        class="content-panel">
+
+                        <div class="empty-state">
+                            <p>Loading pending reviews...</p>
+                            <small>
+                                Submitted reviews will appear here.
+                            </small>
+                        </div>
+
+                    </div>
+
+                </section>
+
+
                 <!-- DASHBOARD LOWER SECTION -->
 
                 <div class="dashboard-bottom">
@@ -207,7 +239,9 @@
                             <div class="empty-state">
                                 <span>◷</span>
                                 <p>No activities yet.</p>
-                                <small>Your activities will appear here.</small>
+                                <small>
+                                    Your activities will appear here.
+                                </small>
                             </div>
 
                         </div>
@@ -304,7 +338,6 @@
                         <input
                             type="hidden"
                             id="brand-id">
-
 
                         <div class="form-group">
 
@@ -438,7 +471,9 @@
                         <div class="empty-state">
                             <span>◈</span>
                             <p>No brands configured</p>
-                            <small>Create your first brand to get started.</small>
+                            <small>
+                                Create your first brand to get started.
+                            </small>
                         </div>
 
                     </div>
@@ -574,7 +609,9 @@
                         <div class="empty-state">
                             <span>✓</span>
                             <p>No pending decisions</p>
-                            <small>New copy reviews will appear here.</small>
+                            <small>
+                                New copy reviews will appear here.
+                            </small>
                         </div>
 
                     </div>
@@ -602,8 +639,6 @@
 
                 </div>
 
-
-                <!-- MEMORY STATISTICS -->
 
                 <div class="dashboard-stats">
 
@@ -646,7 +681,9 @@
                         <div class="empty-state">
                             <span>▤</span>
                             <p>No matching decisions</p>
-                            <small>Recorded decisions will appear here.</small>
+                            <small>
+                                Recorded decisions will appear here.
+                            </small>
                         </div>
 
                     </div>
@@ -678,7 +715,6 @@
                 <div class="content-panel">
 
                     <form id="precedent-form">
-
 
                         <div class="form-group">
 
@@ -772,9 +808,7 @@
             </section>
 
 
-            <!-- =================================
-                 TOAST NOTIFICATIONS
-            ================================== -->
+            <!-- TOAST NOTIFICATIONS -->
 
             <div
                 id="toast-container"
@@ -789,10 +823,7 @@
     </div>
 
 
-    <!-- =========================================
-         JAVASCRIPT FILES
-         LOAD IN THIS ORDER
-    ========================================== -->
+    <!-- JAVASCRIPT FILES -->
 
     <script src="config.js"></script>
     <script src="mockData.js"></script>
