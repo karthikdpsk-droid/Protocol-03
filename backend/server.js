@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
 const brandRoutes = require("./routes/brandRoutes");
+const reviewRoutes = require("./routes/reviewRoutes");
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+
 // Health check
 app.get("/api/health", (req, res) => {
     res.status(200).json({
@@ -28,6 +30,7 @@ app.get("/api/health", (req, res) => {
 
 // Brand routes
 app.use("/api/brands", brandRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 // 404 handler
 app.use((req, res) => {
